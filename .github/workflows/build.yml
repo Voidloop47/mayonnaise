@@ -1,30 +1,42 @@
 name: Build Plugin
 
-on: [push]
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+
       - name: Download Paper API
         run: |
-          curl -L -o paper-api.jar "https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/1.21.4-R0.1-SNAPSHOT/paper-api-1.21.4-R0.1-SNAPSHOT.jar"
-          ls -la paper-api.jar
+          curl -sSL -o paper-api.jar "https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/1.21.11-R0.1-SNAPSHOT/paper-api-1.21.11-R0.1-SNAPSHOT.jar"
+          if [ ! -s paper-api.jar ] || file paper-api.jar | grep -q HTML; then
+            echo "Paper API download failed or returned HTML"
+            exit 1
+          fi
+
       - name: Compile Java
         run: |
           mkdir -p out
           javac -cp "paper-api.jar" -d out $(find ru -name "*.java")
           cp plugin.yml out/
+
       - name: Package JAR
         run: |
           cd out
           jar cf ../plugin.jar .
+          ls -la ../plugin.jar
+
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:

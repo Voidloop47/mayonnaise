@@ -15,6 +15,7 @@ jobs:
       - name: Download Paper API
         run: |
           curl -L -o paper-api.jar "https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/1.21.4-R0.1-SNAPSHOT/paper-api-1.21.4-R0.1-SNAPSHOT.jar"
+          ls -la paper-api.jar
       - name: Compile Java
         run: |
           mkdir -p out

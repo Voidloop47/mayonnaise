@@ -5,12 +5,12 @@ import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.PotionContents;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import java.util.List;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -34,10 +34,23 @@ public final class MayonnaiseItems {
       ItemStack item = ItemStack.of(Material.MILK_BUCKET);
       ItemMeta meta = item.getItemMeta();
       meta.displayName(text("Майонез", NamedTextColor.GOLD));
-      meta.lore(List.of(text("Выпейте, чтобы получить эффект «Ожирение»", NamedTextColor.GRAY), text("Ожирение (1:00):", NamedTextColor.YELLOW), text(" • Замедление II", NamedTextColor.RED), text(" • Сопротивление урона I", NamedTextColor.AQUA)));
+      meta.lore(List.of(
+         text("Выпейте, чтобы получить эффект «Ожирение»", NamedTextColor.GRAY),
+         text("Ожирение (1:00):", NamedTextColor.YELLOW),
+         text(" • Замедление II", NamedTextColor.RED),
+         text(" • Сопротивление урона I", NamedTextColor.AQUA)
+      ));
       meta.getPersistentDataContainer().set(this.itemIdKey, PersistentDataType.STRING, "mayonnaise");
       item.setItemMeta(meta);
-      item.setData(DataComponentTypes.CONSUMABLE, (Consumable)Consumable.consumable().consumeSeconds(1.6F).animation(ItemUseAnimation.DRINK).sound(Key.key("entity.generic.drink")).hasConsumeParticles(false).build());
+      item.setData(
+         DataComponentTypes.CONSUMABLE,
+         (Consumable)Consumable.consumable()
+            .consumeSeconds(1.6F)
+            .animation(ItemUseAnimation.DRINK)
+            .sound(Sound.ENTITY_GENERIC_DRINK)
+            .hasConsumeParticles(false)
+            .build()
+      );
       return item;
    }
 
@@ -45,11 +58,21 @@ public final class MayonnaiseItems {
       ItemStack item = ItemStack.of(Material.POTION);
       ItemMeta meta = item.getItemMeta();
       meta.displayName(text("Супер зелье невидимости", NamedTextColor.LIGHT_PURPLE));
-      meta.lore(List.of(text("Длительность: 30 минут", NamedTextColor.GRAY), text(" • Невидимость", NamedTextColor.WHITE), text(" • Скорость I", NamedTextColor.AQUA), text(" • Прыгучесть I", NamedTextColor.GREEN), text("Полностью скрывает броню,", NamedTextColor.DARK_PURPLE), text("предметы в обеих руках и частицы", NamedTextColor.DARK_PURPLE)));
+      meta.lore(List.of(
+         text("Длительность: 30 минут", NamedTextColor.GRAY),
+         text(" • Невидимость", NamedTextColor.WHITE),
+         text(" • Скорость I", NamedTextColor.AQUA),
+         text(" • Прыгучесть I", NamedTextColor.GREEN),
+         text("Полностью скрывает броню,", NamedTextColor.DARK_PURPLE),
+         text("предметы в обеих руках и частицы", NamedTextColor.DARK_PURPLE)
+      ));
       meta.setEnchantmentGlintOverride(true);
       meta.getPersistentDataContainer().set(this.itemIdKey, PersistentDataType.STRING, "super_invisibility_potion");
       item.setItemMeta(meta);
-      item.setData(DataComponentTypes.POTION_CONTENTS, (PotionContents)PotionContents.potionContents().potion(PotionType.INVISIBILITY).build());
+      item.setData(
+         DataComponentTypes.POTION_CONTENTS,
+         (PotionContents)PotionContents.potionContents().potion(PotionType.INVISIBILITY).build()
+      );
       return item;
    }
 
@@ -73,12 +96,11 @@ public final class MayonnaiseItems {
             } else {
                PotionType base = contents.potion();
                if (!PotionType.INVISIBILITY.equals(base) && !PotionType.LONG_INVISIBILITY.equals(base)) {
-                  for(PotionEffect effect : contents.allEffects()) {
+                  for (PotionEffect effect : contents.allEffects()) {
                      if (PotionEffectType.INVISIBILITY.equals(effect.getType())) {
                         return true;
                      }
                   }
-
                   return false;
                } else {
                   return true;

@@ -1,86 +1,109 @@
-package ru.mayonnaise.listener;
+package ru.mayonnaise.item;
 
-import org.bukkit.Sound;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.player.PlayerItemConsumeEvent;
-import org.bukkit.inventory.EquipmentSlot;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Consumable;
+import io.papermc.paper.datacomponent.item.PotionContents;
+import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
+import java.util.List;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import ru.mayonnaise.item.MayonnaiseItems;
-import ru.mayonnaise.superinvisibility.SuperInvisibilityManager;
+import org.bukkit.potion.PotionType;
 
-public final class ConsumeListener implements Listener {
-   private final MayonnaiseItems items;
-   private final SuperInvisibilityManager superInvisibility;
+public final class MayonnaiseItems {
+   public static final String MAYONNAISE_ID = "mayonnaise";
+   public static final String SUPER_POTION_ID = "super_invisibility_potion";
+   public static final int MAYONNAISE_DURATION_TICKS = 1200;
+   public static final int SUPER_POTION_DURATION_TICKS = 36000;
+   private final NamespacedKey itemIdKey;
 
-   public ConsumeListener(MayonnaiseItems items, SuperInvisibilityManager superInvisibility) {
-      this.items = items;
-      this.superInvisibility = superInvisibility;
+   public MayonnaiseItems(Plugin plugin) {
+      this.itemIdKey = new NamespacedKey(plugin, "custom_item");
    }
 
-   @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
-   public void onConsume(PlayerItemConsumeEvent event) {
-      ItemStack consumed = event.getItem();
-      if (this.items.isMayonnaise(consumed)) {
-         event.setCancelled(true);
-         Player player = event.getPlayer();
-         consumeOne(player, handOf(event));
-         this.applyObesity(player);
-         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_BURP, 0.8F, 1.0F);
-      } else if (this.items.isSuperPotion(consumed)) {
-         event.setCancelled(true);
-         Player player = event.getPlayer();
-         consumeOne(player, handOf(event));
-         this.applySuperInvisibility(player);
-      }
+   public ItemStack createMayonnaise() {
+      ItemStack item = ItemStack.of(Material.MILK_BUCKET);
+      ItemMeta meta = item.getItemMeta();
+      meta.displayName(text("Майонез", NamedTextColor.GOLD));
+      meta.lore(List.of(text("Выпейте, чтобы получить эффект «Ожирение»", NamedTextColor.GRAY), text("Ожирение (1:00):", NamedTextColor.YELLOW), text(" • Замедление II", NamedTextColor.RED), text(" • Сопротивление урона I", NamedTextColor.AQUA)));
+      meta.getPersistentDataContainer().set(this.itemIdKey, PersistentDataType.STRING, "mayonnaise");
+      item.setItemMeta(meta);
+      item.setData(DataComponentTypes.CONSUMABLE, (Consumable)Consumable.consumable().consumeSeconds(1.6F).animation(ItemUseAnimation.DRINK).sound(Key.key("entity.generic.drink")).hasConsumeParticles(false).build());
+      return item;
    }
 
-   private void applyObesity(Player player) {
-      int duration = 1200;
-      player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, duration, 1, false, true, true));
-      player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, duration, 0, false, true, true));
+   public ItemStack createSuperPotion() {
+      ItemStack item = ItemStack.of(Material.POTION);
+      ItemMeta meta = item.getItemMeta();
+      meta.displayName(text("Супер зелье невидимости", NamedTextColor.LIGHT_PURPLE));
+      meta.lore(List.of(text("Длительность: 30 минут", NamedTextColor.GRAY), text(" • Невидимость", NamedTextColor.WHITE), text(" • Скорость I", NamedTextColor.AQUA), text(" • Прыгучесть I", NamedTextColor.GREEN), text("Полностью скрывает броню,", NamedTextColor.DARK_PURPLE), text("предметы в обеих руках и частицы", NamedTextColor.DARK_PURPLE)));
+      meta.setEnchantmentGlintOverride(true);
+      meta.getPersistentDataContainer().set(this.itemIdKey, PersistentDataType.STRING, "super_invisibility_potion");
+      item.setItemMeta(meta);
+      item.setData(DataComponentTypes.POTION_CONTENTS, (PotionContents)PotionContents.potionContents().potion(PotionType.INVISIBILITY).build());
+      return item;
    }
 
-   private void applySuperInvisibility(Player player) {
-      int duration = 36000; // 30 минут
-
-      // Вместо невидимости — вечное отравление I и тошнота
-      player.addPotionEffect(new PotionEffect(PotionEffectType.POISON, duration, 0, false, true, true));
-      player.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, duration, 0, false, true, true));
-
-      // Вызываем activate — он удалит броню (благодаря правкам в SuperInvisibilityManager)
-      this.superInvisibility.activate(player, duration);
+   public boolean isMayonnaise(ItemStack item) {
+      return this.hasId(item, "mayonnaise");
    }
 
-   @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
-   public void onInteractEntity(PlayerInteractEntityEvent event) {
-      ItemStack item = event.getPlayer().getInventory().getItem(event.getHand());
-      if (this.items.isMayonnaise(item)) {
-         event.setCancelled(true);
-      }
+   public boolean isSuperPotion(ItemStack item) {
+      return this.hasId(item, "super_invisibility_potion");
    }
 
-   private static EquipmentSlot handOf(PlayerItemConsumeEvent event) {
-      EquipmentSlot hand = event.getHand();
-      return hand != null ? hand : EquipmentSlot.HAND;
-   }
-
-   private static void consumeOne(Player player, EquipmentSlot hand) {
-      PlayerInventory inventory = player.getInventory();
-      ItemStack stack = inventory.getItem(hand);
-      if (stack != null && !stack.isEmpty()) {
-         if (stack.getAmount() <= 1) {
-            inventory.setItem(hand, ItemStack.empty());
+   public boolean isInvisibilityPotion(ItemStack item) {
+      if (item != null && !item.isEmpty() && this.customId(item) == null) {
+         Material type = item.getType();
+         if (type != Material.POTION && type != Material.SPLASH_POTION && type != Material.LINGERING_POTION) {
+            return false;
          } else {
-            stack.setAmount(stack.getAmount() - 1);
-            inventory.setItem(hand, stack);
+            PotionContents contents = (PotionContents)item.getData(DataComponentTypes.POTION_CONTENTS);
+            if (contents == null) {
+               return false;
+            } else {
+               PotionType base = contents.potion();
+               if (!PotionType.INVISIBILITY.equals(base) && !PotionType.LONG_INVISIBILITY.equals(base)) {
+                  for(PotionEffect effect : contents.allEffects()) {
+                     if (PotionEffectType.INVISIBILITY.equals(effect.getType())) {
+                        return true;
+                     }
+                  }
+
+                  return false;
+               } else {
+                  return true;
+               }
+            }
          }
+      } else {
+         return false;
       }
+   }
+
+   private boolean hasId(ItemStack item, String expected) {
+      return expected.equals(this.customId(item));
+   }
+
+   private String customId(ItemStack item) {
+      if (item != null && !item.isEmpty()) {
+         ItemMeta meta = item.getItemMeta();
+         return meta == null ? null : (String)meta.getPersistentDataContainer().get(this.itemIdKey, PersistentDataType.STRING);
+      } else {
+         return null;
+      }
+   }
+
+   private static Component text(String value, NamedTextColor color) {
+      return Component.text(value, color).decoration(TextDecoration.ITALIC, false);
    }
 }
